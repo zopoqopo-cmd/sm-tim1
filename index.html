@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Ekosistem Hilirisasi - Executive Dashboard</title>
+    <!-- Load ECharts dari CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    
+    <style>
+        /* --- MCKINSEY STYLE CSS --- */
+        :root {
+            /* Corporate Palette */
+            --mck-dark-blue: #051C2C;
+            --mck-blue: #005F9E;
+            --mck-light-blue: #4B9CD3;
+            --mck-gray-900: #333333;
+            --mck-gray-600: #767676;
+            --mck-gray-300: #D9D9D9;
+            --mck-gray-100: #F8F9FA;
+            
+            /* Functional Colors */
+            --primary: var(--mck-dark-blue);
+            --success: #00875A; /* Corporate Green */
+            --danger: #DE3618;  /* Corporate Red */
+            --ghost: var(--mck-gray-100);
+            --text: var(--mck-gray-900);
+            --text-light: var(--mck-gray-600);
+            --bg: var(--mck-gray-100);
+            --border: #E6E6E6;
+        }
+        
+        * { box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; 
+            background: var(--bg); 
+            color: var(--text); 
+            line-height: 1.4; 
+            margin: 0; 
+            padding: 0; 
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 30px; }
+        
+        /* Header typography */
+        .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid var(--mck-dark-blue); padding-bottom: 15px; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+        h1 { margin: 0; color: var(--mck-dark-blue); font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
+        h2 { margin: 0; color: var(--mck-dark-blue); font-size: 18px; font-weight: 700; }
+        h3 { margin: 0; color: var(--mck-dark-blue); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+        .action-title { font-size: 16px; font-weight: 700; color: var(--mck-dark-blue); margin-bottom: 4px; line-height: 1.2; }
+        .action-subtitle { font-size: 12px; font-weight: 400; color: var(--text-light); margin-bottom: 15px; }
+        
+        /* Flat Buttons */
+        .btn { padding: 8px 16px; border-radius: 0px; border: 1px solid transparent; font-weight: 600; cursor: pointer; transition: all 0.15s; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #0a2b42; }
+        .btn-success { background: white; color: var(--primary); border-color: var(--primary); }
+        .btn-success:hover { background: var(--ghost); }
+        .btn-danger { background: white; color: var(--danger); border-color: var(--danger); }
+        .btn-danger:hover { background: #FEF2F2; }
+        .btn-ghost { background: white; color: var(--text); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--ghost); }
+
+        /* Minimalist Tabs */
+        .tab-navigation { display: flex; gap: 20px; border-bottom: 1px solid var(--border); margin-bottom: 25px; overflow-x: auto; scrollbar-width: none; }
+        .tab-button { background: none; border: none; padding: 10px 0; cursor: pointer; font-size: 14px; font-weight: 700; color: var(--text-light); border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: 0.2s; }
+        .tab-button.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .tab-button:hover:not(.active) { color: var(--text); }
+        .tab-content { display: none; animation: fadeIn 0.2s ease; }
+        .tab-content.active { display: block; }
+
+        .main-layout { display: grid; grid-template-columns: 3fr 1fr; gap: 24px; }
+        @media (max-width: 992px) { .main-layout { grid-template-columns: 1fr; } }
+        
+        /* Zero-shadow, pure white cards */
+        .card { background: #FFFFFF; border-radius: 0; padding: 24px; margin-bottom: 24px; border: 1px solid var(--border); }
+        .chart-container { height: 600px; width: 100%; }
+        #summary-chart { height: 280px; width: 100%; }
+
+        /* Insight Panel */
+        .insight-panel { font-size: 13px; color: #333; line-height: 1.5; }
+        .insight-item { margin-bottom: 14px; }
+        .insight-item h4 { margin: 0 0 6px 0; font-size: 13px; font-weight: 700; color: var(--mck-dark-blue); }
+        .insight-item ul { margin: 0; padding-left: 18px; }
+
+        /* Legend */
+        .legend { font-size: 12px; color: #333; line-height: 1.4; }
+        .legend-item { display: flex; align-items: center; margin-bottom: 8px; }
+        .legend-color { width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; border: 1px solid #ccc; }
+        .legend-size { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #666; margin: 0 4px; vertical-align: middle; }
+
+        /* Collapsible Cards */
+        .collapsible-card { cursor: pointer; }
+        .collapsible-card .card-content { display: none; }
+        .collapsible-card.expanded .card-content { display: block; }
+        .collapsible-card .action-title { display: flex; justify-content: space-between; align-items: center; }
+        .collapsible-card .action-title::after { content: '▶'; font-size: 12px; transition: transform 0.2s; }
+        .collapsible-card.expanded .action-title::after { transform: rotate(90deg); }
+
+        /* Crisp Inputs */
+        .input-text { width: 100%; padding: 8px 10px; border: 1px solid var(--mck-gray-300); border-radius: 0; font-size: 13px; font-family: inherit; transition: border-color 0.1s; background: white; color: var(--text); }
+        .input-text:focus { outline: none; border-color: var(--primary); }
+        textarea.input-text { resize: vertical; }
+        
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Clean Tables */
+        .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-top: 2px solid var(--mck-dark-blue); background: white; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        th, td { padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+        th { background: white; font-weight: 700; color: var(--text); white-space: nowrap; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+        tbody tr:hover { background: var(--ghost); }
+        
+        /* Categories indicator instead of badges */
+        .cat-indicator { display: inline-block; width: 8px; height: 8px; margin-right: 6px; }
+
+        /* Strict Modals */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(255, 255, 255, 0.9); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: 0.1s linear; padding: 20px; }
+        .modal-overlay.show { opacity: 1; visibility: visible; }
+        .modal-card { background: white; border: 1px solid var(--border); width: 100%; max-width: 650px; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.05); transform: translateY(10px); transition: 0.2s ease-out; }
+        .modal-overlay.show .modal-card { transform: translateY(0); }
+
+        /* Flat Toasts */
+        #toast-container { position: fixed; top: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast { background: var(--text); color: white; padding: 12px 20px; font-size: 13px; font-weight: 600; border-left: 4px solid var(--success); transition: opacity 0.3s ease; animation: slideInRight 0.3s forwards; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideInRight { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div>
+                <h1>Peta Ekosistem Hilirisasi Mineral</h1>
+                <p style="font-size: 14px; margin-top: 4px; color: var(--text-light);">Analisis Jaringan dan Profil Institusional Pemangku Kepentingan Nasional</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-success" onclick="exportData()">Export Entitas (CSV)</button>
+                <button class="btn btn-success" onclick="exportLinksData()">Export Relasi (CSV)</button>
+            </div>
+        </header>
+
+        <!-- Tabs -->
+        <nav class="tab-navigation" role="tablist">
+            <button id="tab-mapping" class="tab-button active" role="tab" aria-selected="true" aria-controls="mapping" tabindex="0" data-tab="mapping" onclick="switchTab('mapping', this)">Pemetaan Visual</button>
+            <button id="tab-database" class="tab-button" role="tab" aria-selected="false" aria-controls="database" tabindex="-1" data-tab="database" onclick="switchTab('database', this)">Database Entitas</button>
+            <button id="tab-notulensi" class="tab-button" role="tab" aria-selected="false" aria-controls="notulensi" tabindex="-1" data-tab="notulensi" onclick="switchTab('notulensi', this)">Jejak Diskusi & Kontak</button>
+        </nav>
+
+        <!-- Tab 1: Mapping -->
+        <div id="mapping" class="tab-content active" role="tabpanel" aria-labelledby="tab-mapping">
+            <div class="main-layout">
+                <div>
+                    <div class="card" style="padding: 0;">
+                        <div style="padding: 24px 24px 0 24px;">
+                            <div class="action-title">Konektivitas Entitas</div>
+                        <div class="action-subtitle">Ukuran nodul merepresentasikan tingkat kepentingan strategis (Impact) lembaga terkait.</div>
+                        <div style="margin-top: 12px; display:flex; flex-wrap:wrap; gap: 10px; align-items:center;">
+                            <span style="font-size:12px; color:#555; font-weight:600;">Mode Tampilan:</span>
+                            <button class="btn btn-ghost network-mode-btn active" style="padding: 7px 12px; font-size:12px;" onclick="setNetworkMode('all')" title="Tampilkan semua entitas dalam jaringan">Semua Entitas</button>
+                            <button class="btn btn-ghost network-mode-btn" style="padding: 7px 12px; font-size:12px;" onclick="setNetworkMode('core')" title="14 entitas ini adalah lembaga/badan usaha yang sudah bertemu dan berdialog dengan direktorat perencanaan hilirisasi dan kerja sama internasional">Yang Sudah Ditemui</button>
+                        </div>
+                        </div>
+                        <div id="network-chart" class="chart-container" style="height: 550px;"></div>
+                    </div>
+                </div>
+                
+                <div class="side-panel">
+                    <div class="card collapsible-card expanded" onclick="toggleCard(this)">
+                        <div class="action-title">Distribusi Kategori Entitas</div>
+                        <div class="card-content">
+                            <div id="summary-chart"></div>
+                        </div>
+                    </div>
+
+                    <div class="card collapsible-card" onclick="toggleCard(this)">
+                        <div class="action-title">Insight Panel</div>
+                        <div class="card-content">
+                            <div id="insight-panel" class="insight-panel">Memuat insight otomatis...</div>
+                        </div>
+                    </div>
+
+                    <div class="card collapsible-card expanded" onclick="toggleCard(this)">
+                        <div class="action-title">Legend</div>
+                        <div class="card-content">
+                            <div class="legend">
+                                <div class="legend-item"><strong>Node Size:</strong> Impact (higher = larger)</div>
+                                <div class="legend-item"><strong>Node Opacity:</strong> Engagement (higher = more opaque)</div>
+                                <div class="legend-item"><strong>Node Color:</strong> Category</div>
+                                <div class="legend-item"><span class="legend-color" style="background: #051C2C;"></span> Pemerintah</div>
+                                <div class="legend-item"><span class="legend-color" style="background: #005F9E;"></span> BUMN</div>
+                                <div class="legend-item"><span class="legend-color" style="background: #4B9CD3;"></span> Swasta</div>
+                                <div class="legend-item"><span class="legend-color" style="background: #5A5A5A;"></span> Akademisi</div>
+                                <div class="legend-item"><span class="legend-color" style="background: #8C8C8C;"></span> Riset/NGO</div>
+                                <div class="legend-item"><span class="legend-color" style="background: #BFBFBF;"></span> Profesi</div>
+                                <div class="legend-item"><strong>Link Width:</strong> Relationship Strength (thicker = stronger)</div>
+                                <div class="legend-item"><strong>Link Opacity:</strong> Relationship Strength (more opaque = stronger)</div>
+                                <div class="legend-item"><strong>Arrows:</strong> Directed Relationships (shows flow of influence/authority)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card collapsible-card" onclick="toggleCard(this)">
+                        <div class="action-title">Kontrol Visual</div>
+                        <div class="card-content">
+                            <div style="margin-bottom: 15px; font-size: 12px; color: var(--text-light);">
+                                <strong>Yang Sudah Ditemui:</strong> 14 entitas ini adalah lembaga/badan usaha yang sudah bertemu dan berdialog dengan direktorat perencanaan hilirisasi dan kerja sama internasional.
+                            </div>
+                            <div class="slider-group" style="margin-top: 15px;">
+                                <label style="font-size: 11px; color: var(--text-light); font-weight: 400; text-transform: none;">Densitas Jaringan (Force Repulsion)</label>
+                                <input type="range" id="repulsion-slider" min="100" max="3000" value="800" style="width: 100%; margin: 8px 0; cursor: pointer;" oninput="updateVisuals()">
+                                <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--mck-gray-600);">
+                                    <span>Tinggi</span>
+                                    <span>Rendah</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" style="width: 100%; margin-bottom: 10px;" onclick="prepareNewStakeholder()">Tambah Entitas Baru</button>
+                    <button class="btn btn-ghost" style="width: 100%;" onclick="openModal('modal-relation')">Definisikan Relasi</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Database -->
+        <div id="database" class="tab-content" role="tabpanel" aria-labelledby="tab-database">
+            <div style="display: flex; gap: 15px; margin-bottom: 15px; max-width: 400px;">
+                <input type="text" id="search-db" class="input-text" placeholder="Pencarian berdasarkan nama lembaga atau kode..." oninput="renderTable()">
+            </div>
+            <p id="db-count" style="font-size: 12px; color: var(--text-light); margin-bottom: 15px; font-style: italic;"></p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kode Entitas</th>
+                            <th>Nama Lengkap</th>
+                            <th>Kategori</th>
+                            <th>Peran Spesifik</th>
+                            <th>Impact Score</th>
+                            <th>Tindakan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 3: Notulensi -->
+        <div id="notulensi" class="tab-content" role="tabpanel" aria-labelledby="tab-notulensi">
+            
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 24px;">
+                <!-- Panel Kiri: Daftar Kontak -->
+                <div>
+                    <h3 style="margin-bottom: 15px;">Direktori Kontak</h3>
+                    <input type="text" id="search-not" class="input-text" placeholder="Pencarian kontak..." style="margin-bottom: 15px;" oninput="renderNotulensi()">
+                    <div class="table-wrap" style="max-height: 500px; overflow-y: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Lembaga</th>
+                                    <th>PIC & Lokasi</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="notulensi-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Panel Kanan: Riwayat Diskusi -->
+                <div>
+                    <div style="display:flex; align-items:flex-end; justify-content:space-between; margin-bottom: 15px;">
+                        <div>
+                            <div class="action-title" style="font-size: 14px;">Log Historis Diskusi Strategis</div>
+                            <div class="action-subtitle" style="margin-bottom: 0;">Catatan kesimpulan dan arahan rapat antar lembaga.</div>
+                        </div>
+                        <button class="btn btn-primary" onclick="openDiskusiModal()">Tambah Log</button>
+                    </div>
+                    <div class="table-wrap" style="max-height: 500px; overflow-y: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 100px;">Tanggal</th>
+                                    <th>Konteks & Entitas Terlibat</th>
+                                    <th>Kesimpulan Eksekutif</th>
+                                    <th style="width: 80px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="diskusi-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Modal Stakeholder -->
+    <div id="modal-stakeholder" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-card">
+            <div style="padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--ghost);">
+                <h2 id="modal-title" style="font-size: 16px;">Profil Entitas Baru</h2>
+                <button onclick="closeModal('modal-stakeholder')" style="background:none; border:none; font-size: 20px; cursor:pointer; color: var(--text-light); padding: 0;">&times;</button>
+            </div>
+            <form onsubmit="saveStakeholder(event)" style="padding: 24px;">
+                <input type="hidden" id="edit-idx" value="-1">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label>Kode Unik</label>
+                        <input type="text" id="in-id" class="input-text" required placeholder="Contoh: ESDM">
+                    </div>
+                    <div class="form-group">
+                        <label>Klasifikasi Kategori</label>
+                        <select id="in-cat" class="input-text">
+                            <option value="Pemerintah">Pemerintah</option>
+                            <option value="BUMN">BUMN</option>
+                            <option value="Swasta">Swasta</option>
+                            <option value="Akademisi">Akademisi</option>
+                            <option value="Riset/NGO">Riset / NGO</option>
+                            <option value="Profesi">Asosiasi Profesi</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Nama Entitas Formal</label>
+                    <input type="text" id="in-name" class="input-text" required>
+                </div>
+                <div class="form-group">
+                    <label>Peran dalam Rantai Nilai</label>
+                    <input type="text" id="in-peran" class="input-text" placeholder="Contoh: Regulator Hulu">
+                </div>
+                <div style="background: var(--ghost); padding: 20px; margin-bottom: 20px;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 13px; color: var(--mck-dark-blue); text-transform: uppercase; letter-spacing: 0.5px;">Panduan Pengisian Nilai (Skala 1-10)</h4>
+                    <ul style="margin: 0 0 15px 0; padding-left: 15px; font-size: 12px; color: var(--text-light); line-height: 1.6;">
+                        <li style="margin-bottom: 6px;"><b>Kapasitas Eksekusi (X):</b> Seberapa besar sumber daya yang siap digerakkan?<br><i>(1 = Sangat Terbatas &rarr; 10 = Sangat Mumpuni).</i></li>
+                        <li style="margin-bottom: 6px;"><b>Keterlibatan (Y):</b> Seberapa aktif lembaga ini turun tangan langsung?<br><i>(1 = Pasif &rarr; 10 = Sangat Aktif). Menentukan kepekatan warna lingkaran.</i></li>
+                        <li><b>Dampak (Z):</b> Seberapa besar pengaruh lembaga ini dalam membuat keputusan?<br><i>(1 = Lemah &rarr; 10 = Sangat Berkuasa). Menentukan ukuran lingkaran.</i></li>
+                    </ul>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
+                        <div class="form-group" style="margin: 0;">
+                            <label style="display: flex; justify-content: space-between;">Kapasitas (X) <span id="lbl-x" style="color: var(--primary); font-size: 14px;">5</span></label>
+                            <input type="range" id="in-x" min="1" max="10" step="1" value="5" style="width: 100%; cursor: pointer;" oninput="document.getElementById('lbl-x').innerText = this.value">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label style="display: flex; justify-content: space-between;">Keterlibatan (Y) <span id="lbl-y" style="color: var(--primary); font-size: 14px;">5</span></label>
+                            <input type="range" id="in-y" min="1" max="10" step="1" value="5" style="width: 100%; cursor: pointer;" oninput="document.getElementById('lbl-y').innerText = this.value">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label style="display: flex; justify-content: space-between;">Dampak (Z) <span id="lbl-z" style="color: var(--primary); font-size: 14px;">7</span></label>
+                            <input type="range" id="in-z" min="1" max="10" step="1" value="7" style="width: 100%; cursor: pointer;" oninput="document.getElementById('lbl-z').innerText = this.value">
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end;">
+                    <button type="submit" class="btn btn-primary">Simpan Profil</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Relation -->
+    <div id="modal-relation" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-card">
+            <div style="padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--ghost);">
+                <h2 id="modal-relation-title" style="font-size: 16px;">Pemetaan Relasi Institusional</h2>
+                <button type="button" onclick="closeModal('modal-relation')" style="background:none; border:none; font-size: 20px; cursor:pointer; color: var(--text-light); padding: 0;">&times;</button>
+            </div>
+            <form onsubmit="saveRelation(event)" style="padding: 24px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label>Entitas Penginisiasi (A)</label>
+                        <select id="rel-src" class="input-text" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Entitas Penerima (B)</label>
+                        <select id="rel-tgt" class="input-text" required></select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Konteks Hubungan Kerja</label>
+                    <textarea id="rel-desc" class="input-text" style="height: 60px;" placeholder="Contoh: Sinkronisasi data investasi"></textarea>
+                </div>
+                <div class="form-group" style="margin-bottom: 25px;">
+                    <label>Sifat Garis Relasi</label>
+                    <select id="rel-type" class="input-text">
+                        <option value="solid">Solid (Garis Komando / Formal)</option>
+                        <option value="dashed">Dashed (Koordinasi / Informal)</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('modal-relation')">Batal</button>
+                    <button type="submit" class="btn btn-primary">Konfirmasi Relasi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Confirm -->
+    <div id="modal-confirm" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-card" style="max-width: 400px; padding: 30px;">
+            <h3 id="confirm-title" style="font-size: 16px; margin-bottom: 10px;">Konfirmasi Penghapusan</h3>
+            <p id="confirm-msg" style="color: var(--text-light); font-size: 13px; margin-bottom: 25px; line-height: 1.5;"></p>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button onclick="closeModal('modal-confirm')" class="btn btn-ghost">Batal</button>
+                <button id="confirm-yes" class="btn btn-danger">Hapus Permanen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Notulensi -->
+    <div id="modal-notulensi" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-card">
+            <div style="padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--ghost);">
+                <h2 style="font-size: 16px;">Pembaruan Informasi Kontak</h2>
+                <button type="button" onclick="closeModal('modal-notulensi')" style="background:none; border:none; font-size: 20px; cursor:pointer; color: var(--text-light); padding: 0;">&times;</button>
+            </div>
+            <form onsubmit="saveQuickNotulensi(event)" style="padding: 24px;">
+                <input type="hidden" id="quick-note-id">
+                <div class="form-group">
+                    <label>Nama Entitas</label>
+                    <input type="text" id="quick-note-name" class="input-text" readonly style="background: var(--ghost); color: var(--text-light);">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label>Person in Charge (PIC)</label>
+                        <input type="text" id="quick-note-contact" class="input-text">
+                    </div>
+                    <div class="form-group">
+                        <label>Basis Operasional</label>
+                        <input type="text" id="quick-note-office" class="input-text">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Tautan Referensi Eksternal (Satu per baris)</label>
+                    <textarea id="quick-note-links" class="input-text" style="min-height: 80px;" placeholder="https://..."></textarea>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('modal-notulensi')">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Diskusi -->
+    <div id="modal-diskusi" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-card" style="max-width: 650px;">
+            <div style="padding: 20px 24px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; background: var(--ghost);">
+                <h2 id="modal-diskusi-title" style="font-size: 16px;">Pencatatan Log Diskusi</h2>
+                <button type="button" onclick="closeModal('modal-diskusi')" style="background:none; border:none; font-size: 20px; cursor:pointer; color: var(--text-light); padding: 0;">&times;</button>
+            </div>
+            <form onsubmit="saveDiskusiRecord(event)" style="padding: 24px;">
+                <input type="hidden" id="diskusi-edit-idx" value="-1">
+                <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 20px;">
+                    <div class="form-group">
+                        <label>Tanggal</label>
+                        <input type="text" id="diskusi-tanggal" class="input-text" placeholder="DD MMMM YYYY" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Lokasi / Platform</label>
+                        <input type="text" id="diskusi-tempat" class="input-text" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Keterangan Konteks Acara</label>
+                    <input type="text" id="diskusi-topik" class="input-text" required>
+                </div>
+                <div class="form-group">
+                    <label>ID Entitas Relevan (Koma separator)</label>
+                    <input type="text" id="diskusi-entity-ids" class="input-text" placeholder="ESDM, BIM, PTFI">
+                </div>
+                <div class="form-group">
+                    <label>Kesimpulan Eksekutif</label>
+                    <textarea id="diskusi-hasil" class="input-text" style="min-height: 80px;" required></textarea>
+                </div>
+                <div style="display:flex; gap:10px; justify-content:flex-end; margin-top: 25px;">
+                    <button class="btn btn-ghost" type="button" onclick="closeModal('modal-diskusi')">Batal</button>
+                    <button class="btn btn-primary" type="submit">Simpan Log</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Ringkasan Entitas -->
+    <div id="modal-entity" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-card" style="max-width: 800px;">
+            <div style="padding: 20px 24px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; background: var(--ghost);">
+                <h2 id="modal-entity-title" style="font-size: 16px;">Intelijen Institusional</h2>
+                <button type="button" onclick="closeModal('modal-entity')" style="background:none; border:none; font-size: 20px; cursor:pointer; color: var(--text-light); padding: 0;">&times;</button>
+            </div>
+            <div id="entity-insight-body" style="padding: 24px;"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- MASTER DATA ---
+        const initialNodes = [
+            { id: 'ACAD', name: 'Akademisi', category: 'Akademisi', value: [7, 7, 7], peran: 'Industrial Intelligence: Riset metalurgi terapan & pusat pengembangan talenta lokal', interdependensi: 'Menghasilkan SDM lokal yang krusial untuk efisiensi biaya & kedaulatan teknologi', office: 'Bandung/Depok' },
+            { id: 'MIND_ID', name: 'MIND ID', category: 'BUMN', value: [9, 10, 9], peran: 'BUMN Mining Holding: Koordinator strategis hilirisasi BUMN tambang (Antam, Freeport, dll) & integrator aset negara', interdependensi: 'Sinkronisasi operasional antar anak perusahaan BUMN untuk pemenuhan target hilirisasi pemerintah', office: 'Jakarta' },
+            { id: 'KEMEN_PERIN', name: 'Kementerian Perindustrian', category: 'Pemerintah', value: [8, 9, 8], peran: 'Policy (Industrial): Regulator standar manufaktur & arsitek pohon industri hilir', interdependensi: 'Memastikan produk smelter diolah lebih lanjut menjadi barang bernilai tambah tinggi', office: 'Jakarta' },
+            { id: 'BRIN_DIKTI', name: 'BRIN & Dikti', category: 'Pemerintah', value: [7, 7, 7], peran: 'R&D & Human Capital Enabler: Riset teknologi terapan & transformasi pendidikan tinggi teknik', interdependensi: 'Penjamin suplai inovasi proses & talenta ahli untuk operasional hilirisasi lanjutan', office: 'Jakarta' },
+            { id: 'BADAN_GEOLOGI', name: 'Badan Geologi', category: 'Pemerintah', value: [8, 8, 8], peran: 'Resource Intelligence: Penjamin kepastian & verifikator data cadangan mineral', interdependensi: 'Data validasi mereka adalah prasyarat mutlak sebelum investor membangun smelter', office: 'Bandung' },
+            { id: 'BAPPENAS', name: 'Kementerian PPN/Bappenas', category: 'Pemerintah', value: [8, 8, 8], peran: 'Strategic Planner: Penjaga keberlanjutan visi hilirisasi dalam rencana jangka panjang', interdependensi: 'Memastikan hilirisasi tetap menjadi prioritas nasional lintas periode kepemimpinan', office: 'Jakarta' },
+            { id: 'PEMDA_BAPPEDA', name: 'Pemda & Bappeda', category: 'Pemerintah', value: [6, 7, 6], peran: 'Local Facilitator: Pengelola dampak sosial-ekonomi & izin di tingkat daerah', interdependensi: 'Penentu stabilitas sosial; kegagalan mitigasi daerah dapat menghentikan proyek total', office: 'Daerah' },
+            { id: 'BIM', name: 'Badan Industri Mineral (BIM)', category: 'Pemerintah', value: [7, 8, 8], peran: 'Operational Coordinator: Unit sinkronisasi teknis operasional hulu-hilir', interdependensi: 'Mengoordinasikan aliran material antar anak perusahaan dalam ekosistem mineral', office: 'Jakarta' },
+            { id: 'KEMEN_ESDM', name: 'Kementerian ESDM', category: 'Pemerintah', value: [9, 10, 9], peran: 'Policy (Resource): Regulator kuota produksi (RKAB) & konservasi mineral', interdependensi: 'Fluktuasi kebijakan RKAB berdampak langsung pada stabilitas input hulu smelter', office: 'Jakarta' },
+            { id: 'BADAN_USAHA_INV', name: 'Investor / Badan Usaha (Investor)', category: 'Swasta / Investor', value: [8, 8, 9], peran: 'Market & Tech Enabler: Pembawa modal strategis & akses ke rantai pasok global', interdependensi: 'Bergantung pada stabilitas regulasi & kepastian hukum di Indonesia', office: 'Global/JKT' },
+            { id: 'ASOSIASI_PROFESI', name: 'Asosiasi Profesi (IAGI/PERHAPI)', category: 'Asosiasi', value: [6, 7, 6], peran: 'Technical Standard: Penjamin integritas data teknis & cadangan (KCMI/JORC)', interdependensi: 'Memastikan estimasi cadangan mineral Indonesia diakui secara internasional', office: 'Jakarta' },
+            { id: 'BADAN_USAHA_SMELTER', name: 'Badan Usaha (Smelter/Tambang/Industri)', category: 'Swasta / Operasional', value: [8, 7, 7], peran: 'Execution Unit: Pelaksana fisik fasilitas pengolahan & pemurnian mineral', interdependensi: 'Mengubah bahan mentah menjadi produk bernilai tambah sesuai standar pasar', office: 'Site Project' },
+            { id: 'KEMEN_KEU', name: 'Kementerian Keuangan', category: 'Pemerintah', value: [9, 8, 9], peran: 'Fiscal Enabler: Penentu daya saing melalui insentif pajak & kebijakan fiskal', interdependensi: 'Menentukan margin keuntungan investasi melalui Tax Holiday & tarif bea keluar', office: 'Jakarta' },
+            { id: 'KEMEN_HAN_TNI', name: 'Kementerian Pertahanan/TNI/BIN', category: 'Pemerintah', value: [8, 7, 8], peran: 'Asset Protection: Penjamin keamanan Objek Vital Nasional & aset strategis', interdependensi: 'Melindungi kelancaran operasional dari gangguan keamanan fisik & geopolitik', office: 'Jakarta' },
+            { id: 'PPATK', name: 'PPATK', category: 'Pemerintah', value: [7, 6, 7], peran: 'Transaction Watchdog: Pengawas aliran dana & pencegahan tindak pidana keuangan', interdependensi: 'Memastikan transparansi investasi & mencegah praktik pencucian uang', office: 'Jakarta' },
+            { id: 'KEMEN_INVESTASI', name: 'Kementerian Investasi & Hilirisasi/BKPM', category: 'Pemerintah', value: [10, 10, 9], peran: 'Execution Facilitator: Pintu perizinan OSS & motor realisasi investasi', interdependensi: 'Membutuhkan kepastian lahan dari ATR/BPN agar investasi bisa segera cair', office: 'Jakarta' },
+            { id: 'BPS', name: 'Badan Pusat Statistik (BPS)', category: 'Pemerintah', value: [8, 6, 8], peran: 'Planning Intelligence: Penyedia data makro untuk mitigasi risiko & perencanaan', interdependensi: 'Data ekspor/impor menjadi alat evaluasi efektivitas kebijakan hilirisasi', office: 'Jakarta' },
+            { id: 'BI', name: 'Bank Indonesia (BI)', category: 'Pemerintah', value: [8, 7, 8], peran: 'Monetary Enabler: Pengatur stabilitas nilai tukar & pengelolaan devisa (DHE)', interdependensi: 'Menjaga stabilitas moneter dari arus modal besar hasil ekspor hilirisasi', office: 'Jakarta' },
+            { id: 'SEKTOR_PERBANKAN', name: 'Sektor Perbankan & Investor', category: 'Keuangan', value: [7, 8, 7], peran: 'Financial Enabler: Penyedia leverage pendanaan untuk proyek hilirisasi', interdependensi: 'Menjembatani kesenjangan modal bagi pemain domestik dalam ekosistem', office: 'Nasional' },
+            { id: 'KEMEN_DAG', name: 'Kementerian Perdagangan', category: 'Pemerintah', value: [7, 8, 7], peran: 'Market Regulator: Pengatur kuota ekspor & diplomasi perdagangan internasional', interdependensi: 'Berinteraksi dengan pasar global dalam mempertahankan kebijakan ekspor', office: 'Jakarta' },
+            { id: 'SKK_MIGAS', name: 'SKK Migas', category: 'Pemerintah', value: [8, 8, 7], peran: 'Upstream Supervisor: Pengawas hulu migas; penjamin suplai energi industri', interdependensi: 'Menjamin ketersediaan gas sebagai energi utama bagi proses hilirisasi', office: 'Jakarta' },
+            { id: 'KPK_BPKP', name: 'KPK & BPKP', category: 'Pemerintah', value: [8, 8, 8], peran: 'Governance Guard: Penjamin akuntabilitas & pencegahan korupsi sektor mineral', interdependensi: 'Mengawasi agar pemberian izin & insentif tidak disalahgunakan', office: 'Jakarta' },
+            { id: 'KLHK_ATR', name: 'KLHK & ATR/BPN', category: 'Pemerintah', value: [8, 8, 8], peran: 'Land & Eco Guard: Penentu Time-to-Execution Risk (Bottleneck utama)', interdependensi: 'Izin IPPKH & tata ruang adalah hambatan utama realisasi proyek di lapangan', office: 'Jakarta' },
+            { id: 'DANANTARA', name: 'Danantara', category: 'Pemerintah', value: [6, 7, 8], peran: 'Strategic Investment Fund: Konsolidator modal negara (Tahap Aspiratif)', interdependensi: 'Berpotensi menjadi pendanaan jangkar untuk proyek hilirisasi skala besar', office: 'Jakarta' },
+            { id: 'BEA_CUKAI', name: 'DJP & Bea Cukai', category: 'Pemerintah', value: [7, 6, 7], peran: 'Border Controller: Pengawas fisik ekspor & verifikator penerimaan negara', interdependensi: 'Memastikan volume ekspor sesuai dengan aturan hilirisasi yang berlaku', office: 'Jakarta' },
+            { id: 'UNI_EROPA', name: 'Uni Eropa', category: 'Supranasional', value: [6, 6, 7], peran: 'Standard Setter: Penentu regulasi ESG global yang mempengaruhi akses pasar', interdependensi: 'Kebijakan CBAM mereka memaksa industri lokal beralih ke energi hijau', office: 'Brussels' },
+            { id: 'TKA', name: 'Tenaga Kerja Asing (TKA)', category: 'Stakeholder', value: [5, 5, 6], peran: 'Knowledge Transfer: Jembatan teknologi pada fase konstruksi & startup', interdependensi: 'Mengisi celah teknis sebelum diserahterimakan ke talenta lokal (ACAD)', office: 'Site' },
+            { id: 'KAWASAN_IND', name: 'Kawasan Industri (KI)', category: 'BUMN/Swasta', value: [8, 8, 8], peran: 'Infrastructure Hub: Penentu Time-to-Execution Risk (Bottleneck utilitas)', interdependensi: 'Jika utilitas (air/gas/logistik) terlambat, operasional hilir akan tertunda', office: 'Nasional' },
+            { id: 'PERTAMINA_GROUP', name: 'Pertamina Group', category: 'BUMN', value: [9, 8, 8], peran: 'Energy & Feedstock Holder: Holding penyedia energi & bahan baku kimia', interdependensi: 'Menjamin suplai energi & kondensat untuk industri petrokimia hilir', office: 'Jakarta' },
+            { id: 'PT_KPI', name: 'PT Kilang Pertamina Internasional', category: 'BUMN', value: [8, 8, 8], peran: 'Petrochemical Enabler: Integrator hulu migas ke sektor kimia hilir', interdependensi: 'Mengelola kilang yang menjadi sumber bahan baku industri plastik & kimia', office: 'Jakarta/Site' },
+            { id: 'PT_TPPI', name: 'PT TPPI', category: 'BUMN', value: [8, 7, 7], peran: 'Downstream Producer: Produsen petrokimia aromatik kunci di klaster Tuban', interdependensi: 'Bergantung pada alokasi kondensat dari Pertamina/ESDM', office: 'Tuban' },
+            { id: 'POLYTAMA', name: 'Polytama', category: 'Swasta / Afiliasi', value: [6, 6, 6], peran: 'Downstream Chemical: Produsen polipropilena untuk industri manufaktur', interdependensi: 'Mengolah input kimia menjadi produk akhir plastik untuk pasar domestik', office: 'Jakarta' },
+            { id: 'BP_EXXON', name: 'BP & ExxonMobil', category: 'Swasta (Global)', value: [8, 7, 7], peran: 'Global Energy Partner: Investor & mitra teknologi energi skala global', interdependensi: 'Membawa standar global dalam eksplorasi & integrasi energi hilir', office: 'Global' },
+            { id: 'FREEPORT_ID', name: 'PT Freeport Indonesia', category: 'BUMN (Afiliasi)', value: [10, 10, 10], peran: 'Anchor Downstream: Jangkar industri tembaga (Saham mayoritas RI via MIND ID)', interdependensi: 'Pemasok utama industri lokal & pemain kunci rantai pasok tembaga global', office: 'Papua/Gresik' },
+            { id: 'PT_SMELTING', name: 'PT Smelting', category: 'Swasta (Global)', value: [8, 7, 7], peran: 'Legacy Downstream: Fasilitas pemurnian tembaga pertama di Indonesia', interdependensi: 'Memproses konsentrat tembaga menjadi katoda untuk pasar domestik', office: 'Gresik' },
+            { id: 'PT_ANTAM', name: 'PT Antam', category: 'BUMN', value: [8, 9, 8], peran: 'Integrated Mineral: Pemain kunci nikel & bauksit untuk ekosistem baterai', interdependensi: 'Pemasok bijih mineral yang terintegrasi dengan strategi MIND ID', office: 'Jakarta' },
+            { id: 'PLN', name: 'PLN', category: 'BUMN', value: [9, 9, 9], peran: 'Critical Energy Enabler: Penyedia energi hijau; faktor krusial operasional smelter', interdependensi: 'Keandalan transmisi PLN adalah prasyarat operasional smelter beban tinggi', office: 'Jakarta' },
+            { id: 'GRR_TUBAN', name: 'GRR Tuban', category: 'Pemerintah', value: [8, 7, 8], peran: 'Integrated Complex: Proyek simbol integrasi hulu-hilir migas & kimia', interdependensi: 'Menjadi tolok ukur keberhasilan integrasi kilang dengan petrokimia', office: 'Tuban' }
+        ];
+
+        const initialLinks = [
+            { source: 'ACAD', target: 'MIND_ID', type: 'Formal (Riset Baterai)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'ACAD', target: 'KEMEN_PERIN', type: 'Formal (Kajian Strategis)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'ACAD', target: 'BRIN_DIKTI', type: 'Informal (Sinergi Ekosistem)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'ACAD', target: 'BADAN_GEOLOGI', type: 'Formal (Standarisasi Pelaporan)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'ACAD', target: 'BAPPENAS', type: 'Formal (FGD & Masukan Kebijakan)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'BADAN_GEOLOGI', target: 'PEMDA_BAPPEDA', type: 'Informasi (Baseline Geologi)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'BADAN_GEOLOGI', target: 'BIM', type: 'Formal (Basis Data Primer)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'BADAN_GEOLOGI', target: 'KEMEN_ESDM', type: 'Formal (Regulasi & Integrasi Data)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BADAN_GEOLOGI', target: 'BAPPENAS', type: 'Formal (Baseline Perencanaan)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'BADAN_GEOLOGI', target: 'BADAN_USAHA_INV', type: 'Informasi (Lelang & GeoRIMA)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'BADAN_GEOLOGI', target: 'ASOSIASI_PROFESI', type: 'Formal (Standarisasi Pelaporan)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BADAN_GEOLOGI', target: 'PEMDA_BAPPEDA', type: 'Koordinatif (Data Wilayah)', value: 2, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BIM', target: 'BAPPENAS', type: 'Formal (Perencanaan & Anggaran)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'BIM', target: 'KEMEN_ESDM', type: 'Koordinatif (Integrasi Data & Validasi)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BIM', target: 'BRIN_DIKTI', type: 'Formal (Orkestrasi Riset Tematik)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'BIM', target: 'BADAN_USAHA_SMELTER', type: 'Regulator (Evaluasi & Audit Teknis)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'BIM', target: 'KEMEN_KEU', type: 'Formal (Insentif & Intelijen Pajak)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'BIM', target: 'KEMEN_PERIN', type: 'Koordinatif (Sinkronisasi Struktur Industri)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BIM', target: 'BADAN_GEOLOGI', type: 'Koordinatif (Basis Data Primer)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BIM', target: 'KEMEN_HAN_TNI', type: 'Strategis (Ketersediaan Mineral Kritis)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'BIM', target: 'PPATK', type: 'Pengawasan (Governance & Transparansi)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BIM', target: 'KEMEN_INVESTASI', type: 'Koordinatif (Single Window Perizinan)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BIM', target: 'ACAD', type: 'Formal (Mandat Riset Tematik)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'BPS', target: 'KEMEN_INVESTASI', type: 'Formal (Harmonisasi Metodologi)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BPS', target: 'BI', type: 'Formal (Sinkronisasi Data FDI/BOP)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BPS', target: 'BAPPENAS', type: 'Formal (Koordinasi RKP & Pertumbuhan)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BPS', target: 'KEMEN_PERIN', type: 'Formal (Forum Konsolidasi Rutin)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BPS', target: 'KEMEN_DAG', type: 'Formal (Forum Konsolidasi Rutin)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BI', target: 'BAPPENAS', type: 'Formal (Strategis - PINISI)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BI', target: 'KEMEN_INVESTASI', type: 'Formal (Sinkronisasi Data FDI/BOP)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BI', target: 'BPS', type: 'Formal (Harmonisasi Metodologi)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BI', target: 'SEKTOR_PERBANKAN', type: 'Regulasi (Makroprudensial & Kredit)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'BI', target: 'KEMEN_DAG', type: 'Koordinatif (Forum Konsolidasi Rutin)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BI', target: 'KEMEN_PERIN', type: 'Koordinatif (Forum Konsolidasi Rutin)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_ESDM', target: 'PEMDA_BAPPEDA', type: 'Finansial (DBH Minerba)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_ESDM', target: 'BAPPENAS', type: 'Formal (Sinkronisasi Kebijakan RKP)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_ESDM', target: 'BIM', type: 'Formal (Validasi Data & Teknis)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_ESDM', target: 'KEMEN_PERIN', type: 'Formal (Sinkronisasi Hulu-Hilir)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_ESDM', target: 'KEMEN_KEU', type: 'Regulasi (Subsidi & Joint Audit)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_ESDM', target: 'PERTAMINA_GROUP', type: 'Regulator (Perizinan & RKAB)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_ESDM', target: 'KEMEN_INVESTASI', type: 'Formal (Sinkronisasi Data Investasi)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_ESDM', target: 'SKK_MIGAS', type: 'Regulator (Manajemen Wilayah Kerja)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_ESDM', target: 'KPK_BPKP', type: 'Formal (Pengawasan/Joint Audit)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_ESDM', target: 'KEMEN_DAG', type: 'Formal (Integrasi SIMBARA)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_ESDM', target: 'KLHK_ATR', type: 'Koordinatif (Izin Lingkungan)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_INVESTASI', target: 'BPS', type: 'Formal (Harmonisasi Metodologi)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_INVESTASI', target: 'BI', type: 'Formal (Sinkronisasi Data FDI/BOP)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_INVESTASI', target: 'BAPPENAS', type: 'Formal (Sinkronisasi Target Ekonomi)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_INVESTASI', target: 'BIM', type: 'Regulasi (Single Window Perizinan)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_INVESTASI', target: 'KEMEN_PERIN', type: 'Koordinatif (Insentif & Kawasan)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_INVESTASI', target: 'KEMEN_ESDM', type: 'Koordinatif (Sinkronisasi Data Hilirisasi)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_INVESTASI', target: 'BADAN_USAHA_INV', type: 'Regulasi (Perizinan & Insentif)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_INVESTASI', target: 'DANANTARA', type: 'Strategis (Koordinasi Proyek RIS-PPN)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_INVESTASI', target: 'KEMEN_DAG', type: 'Formal (Forum Konsolidasi Rutin)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_KEU', target: 'BAPPENAS', type: 'Finansial (Sinkronisasi RKP-RAPBN)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_KEU', target: 'KEMEN_ESDM', type: 'Formal (Subsidi & PNBP)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_KEU', target: 'PT_TPPI', type: 'Formal (Pemegang Saham)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_KEU', target: 'BIM', type: 'Finansial (Anggaran & Insentif)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_KEU', target: 'BADAN_USAHA_SMELTER', type: 'Regulasi (Pajak & Royalti)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_KEU', target: 'KEMEN_INVESTASI', type: 'Formal (Insentif Fiskal)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_KEU', target: 'KPK_BPKP', type: 'Formal (Joint Audit)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_KEU', target: 'BEA_CUKAI', type: 'Formal (Integrasi Data Intelijen)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_DAG', target: 'BAPPENAS', type: 'Formal (Sinkronisasi Kebijakan Ekspor)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_DAG', target: 'KEMEN_ESDM', type: 'Formal (Integrasi SIMBARA)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_DAG', target: 'KEMEN_INVESTASI', type: 'Formal (Forum Konsolidasi Rutin)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_DAG', target: 'WTO', type: 'Diplomatik (Respon Retaliasi)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_DAG', target: 'BEA_CUKAI', type: 'Formal (Integrasi Sistem Informasi)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_DAG', target: 'UNI_EROPA', type: 'Regulasi (Hambatan Ekspor/CBAM)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_DAG', target: 'BIM', type: 'Koordinatif (Basis Data Mineral)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_PERIN', target: 'BAPPENAS', type: 'Formal (Sinkronisasi Industri)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_PERIN', target: 'KEMEN_ESDM', type: 'Formal (Sinkronisasi Hulu-Hilir)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_PERIN', target: 'BIM', type: 'Koordinatif (Integrasi Data)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_PERIN', target: 'BADAN_USAHA_SMELTER', type: 'Regulasi (Monitoring SIINAS & TKDN)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_PERIN', target: 'KEMEN_INVESTASI', type: 'Formal (Rekomendasi Insentif)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_PERIN', target: 'ACAD', type: 'Formal (Kajian Khusus)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_PERIN', target: 'DANANTARA', type: 'Strategis (Dukungan Proyek)', value: 2, direction: 'Directed', lineType: 'solid' },
+            { source: 'KEMEN_PERIN', target: 'WTO', type: 'Diplomasi (Respon Retaliasi)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'BAPPENAS', target: 'BIM', type: 'Formal (Mandat & Anggaran)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'BAPPENAS', target: 'KEMEN_KEU', type: 'Finansial (Sinkronisasi RKP-RAPBN)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BAPPENAS', target: 'KEMEN_ESDM', type: 'Formal (Perencanaan Strategis)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'BAPPENAS', target: 'KEMEN_INVESTASI', type: 'Formal (Konsolidasi Data)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BAPPENAS', target: 'BI', type: 'Informal (Koordinasi PINISI)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BAPPENAS', target: 'KEMEN_PERIN', type: 'Formal (Sinkronisasi Industri)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BAPPENAS', target: 'BPS', type: 'Formal (Harmonisasi Metodologi)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BAPPENAS', target: 'PEMDA_BAPPEDA', type: 'Koordinatif (Regional)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'BAPPENAS', target: 'PT_TPPI', type: 'Informal (Diskusi Strategis)', value: 2, direction: 'Undirected', lineType: 'solid' },
+            { source: 'BAPPENAS', target: 'ACAD', type: 'Informal (Konsultasi Teknis)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'PEMDA_BAPPEDA', target: 'BAPPENAS', type: 'Formal (Musrenbangnas/RKP)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PEMDA_BAPPEDA', target: 'DPRD', type: 'Regulasi (Arahan Kebijakan)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'PEMDA_BAPPEDA', target: 'KEMEN_INVESTASI', type: 'Koordinatif (Iklim Investasi)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PEMDA_BAPPEDA', target: 'TKA', type: 'Sosial (Isu Dominasi TKA)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'PEMDA_BAPPEDA', target: 'KAWASAN_IND', type: 'Regulasi (Keterbatasan Izin)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'PERTAMINA_GROUP', target: 'PT_TPPI', type: 'Formal (Kepemilikan Saham)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'PERTAMINA_GROUP', target: 'PT_KPI', type: 'Formal (Integrasi Operasional)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PERTAMINA_GROUP', target: 'SKK_MIGAS', type: 'Regulasi (Pengelolaan Wilayah Kerja)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PERTAMINA_GROUP', target: 'KEMEN_KEU', type: 'Formal (Kepemilikan & Perizinan)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PERTAMINA_GROUP', target: 'BAPPENAS', type: 'Informal (Koordinasi Strategis)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PERTAMINA_GROUP', target: 'POLYTAMA', type: 'Formal (Kerja Sama Bisnis)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PERTAMINA_GROUP', target: 'UOP', type: 'Finansial (Penyedia Teknologi)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'PERTAMINA_GROUP', target: 'BP_EXXON', type: 'Formal (Kemitraan Wilayah Kerja)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PERTAMINA_GROUP', target: 'KEMEN_ESDM', type: 'Regulasi (Subsidi & Penugasan)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'FREEPORT_ID', target: 'PEMDA_BAPPEDA', type: 'Finansial (Bagi Hasil 4% & CSR)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'FREEPORT_ID', target: 'KEMEN_KEU', type: 'Finansial (Pajak, Dividen, & Royalti)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'FREEPORT_ID', target: 'PT_SMELTING', type: 'Komersial (Suplai Konsentrat)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'FREEPORT_ID', target: 'KEMEN_ESDM', type: 'Regulasi (RKAB & Perizinan)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'FREEPORT_ID', target: 'PT_ANTAM', type: 'Komersial (Penjualan Produk Turunan)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'FREEPORT_ID', target: 'PLN', type: 'Operasional (Energi & Sertifikasi Hijau)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'FREEPORT_ID', target: 'KLHK_ATR', type: 'Regulasi (Manajemen Lingkungan)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'FREEPORT_ID', target: 'KEMEN_INVESTASI', type: 'Formal (Diskusi Insentif Fiskal)', value: 2, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PT_KPI', target: 'PT_TPPI', type: 'Formal (Integrasi Operasional)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PT_KPI', target: 'PERTAMINA_GROUP', type: 'Formal (Unit Bisnis)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PT_KPI', target: 'BAPPENAS', type: 'Formal (Perencanaan PSN)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'PT_KPI', target: 'KEMEN_ESDM', type: 'Regulasi (Pengawasan Teknis)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'PT_KPI', target: 'KEMEN_PERIN', type: 'Formal (Hilirisasi Petrokimia)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PT_KPI', target: 'GRR_TUBAN', type: 'Formal (Pengembangan Proyek)', value: 5, direction: 'Directed', lineType: 'solid' },
+            { source: 'PT_KPI', target: 'SEKTOR_PERBANKAN', type: 'Finansial (Pendanaan Proyek)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'PT_TPPI', target: 'PERTAMINA_GROUP', type: 'Formal (Kepemilikan & Operasional)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PT_TPPI', target: 'KEMEN_KEU', type: 'Formal (Kepemilikan & Perizinan)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'PT_TPPI', target: 'BAPPENAS', type: 'Informal (Koordinasi Strategis)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PT_TPPI', target: 'PT_KPI', type: 'Formal (Integrasi Operasional)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PT_TPPI', target: 'UOP', type: 'Formal (Penyedia Teknologi)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'PT_TPPI', target: 'POLYTAMA', type: 'Formal (Kerja Sama Bisnis)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'PT_TPPI', target: 'KLHK_ATR', type: 'Regulasi (Pengawasan Lingkungan)', value: 3, direction: 'Directed', lineType: 'solid' },
+            { source: 'PT_TPPI', target: 'SEKTOR_PERBANKAN', type: 'Finansial (Kendala Pendanaan)', value: 2, direction: 'Directed', lineType: 'solid' },
+            { source: 'MIND_ID', target: 'ACAD', type: 'Informal (Kerja Sama Riset Baterai)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'MIND_ID', target: 'BADAN_USAHA_INV', type: 'Komersial (Joint Venture CATL)', value: 5, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_PERIN', target: 'MIND_ID', type: 'Formal (Hilirisasi KBLBB)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'BAPPENAS', target: 'MIND_ID', type: 'Formal (Perencanaan Strategis)', value: 4, direction: 'Directed', lineType: 'solid' },
+            { source: 'MIND_ID', target: 'BADAN_USAHA_SMELTER', type: 'Formal (Integrasi Ekosistem BUMN)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'DANANTARA', target: 'KEMEN_ESDM', type: 'Strategis (Pendanaan & FS Hilirisasi)', value: 4, direction: 'Undirected', lineType: 'solid' },
+            { source: 'DANANTARA', target: 'KEMEN_INVESTASI', type: 'Strategis (Irisan Proyek RIS-PPN)', value: 3, direction: 'Undirected', lineType: 'solid' },
+            { source: 'KEMEN_PERIN', target: 'DANANTARA', type: 'Informal (Koordinasi Awal)', value: 2, direction: 'Directed', lineType: 'solid' },
+            { source: 'DANANTARA', target: 'BAPPENAS', type: 'Formal (Integrasi Perencanaan)', value: 3, direction: 'Undirected', lineType: 'solid' }
+        ];
+
+
+        let nodes = [];
+        let links = [];
+
+        let networkMode = 'all';
+        const coreNodeIds = ['PT_TPPI','PT_KPI','PEMDA_BAPPEDA','KEMEN_PERIN','KEMEN_KEU','KEMEN_INVESTASI','KEMEN_ESDM','KEMEN_DAG','BPS','BIM','BI','BAPPENAS','BADAN_GEOLOGI','ACAD'];
+
+        function setNetworkMode(mode) {
+            if (!['all', 'core'].includes(mode)) return;
+            networkMode = mode;
+            document.querySelectorAll('.network-mode-btn').forEach(btn => {
+                const isActive = btn.textContent.trim().toLowerCase().includes(mode === 'all' ? 'semua' : 'core');
+                btn.classList.toggle('active', isActive);
+            });
+            updateUI();
+            showToast(`Mode tampilan jaringan diubah menjadi ${mode === 'all' ? 'Semua Entitas' : 'Yang Sudah Ditemui'}.`);
+        }
+
+        function getVisibleNodes() {
+            return networkMode === 'all' ? nodes : nodes.filter(n => coreNodeIds.includes(n.id));
+        }
+
+        function getVisibleLinks() {
+            if (networkMode === 'all') return links;
+            const setCore = new Set(coreNodeIds);
+            return links.filter(l => setCore.has(l.source) && setCore.has(l.target));
+        }
+
+        const initialDiskusiRecords = [
+            { tanggal: '27 Jan 2026', tempat: 'Bappenas', pembicara: 'Tim Antar K/L', lembaga: 'Bappenas & BIM', topik: 'Sinkronisasi Hilirisasi Mineral Strategis', hasil: 'BIM diresmikan sebagai orkestrator data mineral dan riset.' },
+            { tanggal: '9 Des 2025', tempat: 'Gresik, JIIPE', pembicara: 'Manajemen PTFI', lembaga: 'PT Freeport', topik: 'Simbiosis Industri & Transisi Energi', hasil: 'Fokus isu perizinan AMDAL dan substitusi pasar hilir domestik.' },
+            { tanggal: '11 Nov 2025', tempat: 'Tuban', pembicara: 'Manajemen TPPI', lembaga: 'PT TPPI', topik: 'Hilirisasi Petrokimia', hasil: 'Permintaan proteksi pasar domestik untuk produk aromatik/olefin.' },
+            { tanggal: '2 Feb 2026', tempat: 'Menara Bappenas', pembicara: 'Dir. Teknis', lembaga: 'ESDM & Bappenas', topik: 'Perencanaan Mineral', hasil: 'Transisi supply-driven ke demand-driven; moratorium pirometalurgi.' }
+        ];
+        let diskusiRecords = [];
+
+        // Corporate McKinsey Palette mapping
+        const catColors = {
+            'Pemerintah': '#051C2C', // Deep Blue
+            'BUMN': '#005F9E',       // Mid Blue
+            'Swasta': '#4B9CD3',     // Light Blue
+            'Akademisi': '#5A5A5A',  // Dark Gray
+            'Riset/NGO': '#8C8C8C',  // Mid Gray
+            'Profesi': '#BFBFBF'     // Light Gray
+        };
+
+        let chartMain, chartSum;
+        let lastFocusedElement = null;
+
+        // --- INIT ---
+        window.onload = async function() {
+            await initPersistence();
+            initCharts();
+            updateUI();
+        };
+
+        async function initPersistence() {
+            const savedNodes = localStorage.getItem('hilir_pro_nodes');
+            const savedLinks = localStorage.getItem('hilir_pro_links');
+            const savedDiskusi = localStorage.getItem('hilir_pro_diskusi');
+            
+            nodes = savedNodes ? JSON.parse(savedNodes) : [...initialNodes];
+            
+            // Migrasi otomatis jika data yang tersimpan sebelumnya memakai skala 0-100
+            nodes = nodes.map(n => {
+                if (n.value && n.value[2] > 10) {
+                    n.value = [
+                        Math.max(1, Math.round(n.value[0] / 10)),
+                        Math.max(1, Math.round(n.value[1] / 10)),
+                        Math.max(1, Math.round(n.value[2] / 10))
+                    ];
+                }
+                return n;
+            });
+            
+            links = savedLinks ? JSON.parse(savedLinks) : [...initialLinks];
+            // Bersihkan links yang mereferensikan nodes yang tidak ada
+            const nodeIds = new Set(nodes.map(n => n.id));
+            links = links.filter(l => nodeIds.has(l.source) && nodeIds.has(l.target));
+            
+            diskusiRecords = savedDiskusi ? JSON.parse(savedDiskusi) : [...initialDiskusiRecords];
+            normalizeDiskusiRecords();
+            if (!nodes.length) nodes = [...initialNodes];
+            if (!links.length) links = [...initialLinks];
+        }
+
+        function saveData() {
+            localStorage.setItem('hilir_pro_nodes', JSON.stringify(nodes));
+            localStorage.setItem('hilir_pro_links', JSON.stringify(links));
+            localStorage.setItem('hilir_pro_diskusi', JSON.stringify(diskusiRecords));
+            showToast("Perubahan data telah disimpan di memori lokal.");
+        }
+
+        function initCharts() {
+            if (!document.getElementById('network-chart')) return;
+            chartMain = echarts.init(document.getElementById('network-chart'));
+            chartSum = echarts.init(document.getElementById('summary-chart'));
+            window.addEventListener('resize', () => { chartMain.resize(); chartSum.resize(); });
+            chartMain.on('click', (params) => {
+                if (params.dataType === 'node' && params.data && params.data.id) {
+                    openEntityInsight(params.data.id);
+                }
+            });
+        }
+
+        function updateUI() {
+            renderMainChart();
+            renderSummaryChart();
+            renderInsightPanel();
+            renderTable();
+            renderNotulensi();
+            renderDiskusi();
+        }
+
+        // --- CHARTS (ECHARTS) ---
+        function renderMainChart() {
+            if (!chartMain) return;
+            const repulsion = parseInt(document.getElementById('repulsion-slider').value);
+            
+            const visibleNodes = getVisibleNodes();
+            const visibleLinks = getVisibleLinks();
+            const seriesData = visibleNodes.map(n => ({
+                id: n.id, name: n.name,
+                symbolSize: (n.value[2] * 4) + 10,
+                category: n.category,
+                itemStyle: { 
+                    color: catColors[n.category],
+                    borderColor: '#FFFFFF', 
+                    borderWidth: 1.5,
+                    opacity: 0.3 + (n.value[1] / 10 * 0.7)
+                },
+                peran: n.peran
+            }));
+
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: { show: false },
+                series: [{
+                    type: 'graph', layout: 'force',
+                    data: seriesData, links: visibleLinks,
+                    categories: Object.keys(catColors).map(c => ({ name: c })),
+                    roam: true, draggable: true,
+                    nodeScaleRatio: 0,
+                    emphasis: { focus: 'adjacency', lineStyle: { width: 4, opacity: 1 } },
+                    force: { repulsion: repulsion, edgeLength: 120, gravity: 0.1 },
+                    label: { show: true, position: 'right', fontSize: 10, fontWeight: 'normal', color: '#333', fontFamily: 'Helvetica' },
+                    lineStyle: { curveness: 0.15, color: '#A6A6A6', opacity: 0.5 }
+                }]
+            };
+
+            option.series[0].links.forEach(l => {
+                const width = 1 + (l.value - 1) * 0.5; // 1 to 3 based on value 1-5
+                const opacity = 0.3 + (l.value / 5) * 0.7; // 0.3 to 1.0
+                l.lineStyle = { 
+                    type: l.lineType || 'solid', 
+                    width: width, 
+                    opacity: opacity 
+                };
+                if (l.direction === 'Directed') {
+                    l.symbol = ['none', 'arrow'];
+                    l.symbolSize = [0, 8];
+                }
+            });
+
+            chartMain.setOption(option);
+        }
+
+        function renderSummaryChart() {
+            if (!chartSum) return;
+            const visibleNodes = getVisibleNodes();
+            // Aggregate data
+            const stats = visibleNodes.reduce((acc, curr) => { acc[curr.category] = (acc[curr.category] || 0) + 1; return acc; }, {});
+            
+            // Convert to array and sort descending
+            const dataArr = Object.entries(stats).map(([name, value]) => ({ 
+                name, 
+                value, 
+                itemStyle: { color: catColors[name] } 
+            })).sort((a, b) => a.value - b.value);
+
+            // Label mode (All / Core)
+            const modeLabel = networkMode === 'all' ? 'Semua entitas' : 'Yang Sudah Ditemui';
+            document.querySelector('.action-subtitle').innerText = `Mode: ${modeLabel} | ${visibleNodes.length} entitas`; // Ascending for horizontal bar rendering top-down
+
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: { show: false },
+                grid: { left: '3%', right: '10%', bottom: '5%', top: '5%', containLabel: true },
+                xAxis: { 
+                    type: 'value', 
+                    splitLine: { show: false }, // No grid lines
+                    axisLabel: { show: false }, // Hide x-axis labels
+                    axisLine: { show: false },
+                    axisTick: { show: false }
+                },
+                yAxis: { 
+                    type: 'category', 
+                    data: dataArr.map(item => item.name),
+                    axisLine: { lineStyle: { color: '#E6E6E6' } },
+                    axisTick: { show: false },
+                    axisLabel: { color: '#333', fontSize: 11, fontFamily: 'Helvetica' }
+                },
+                series: [{
+                    type: 'bar',
+                    barWidth: '60%',
+                    data: dataArr,
+                    label: { 
+                        show: true, 
+                        position: 'right', 
+                        color: '#333',
+                        fontSize: 12,
+                        fontWeight: 'bold',
+                        formatter: '{c}'
+                    }
+                }]
+            };
+            chartSum.setOption(option);
+        }
+
+        function calculateInsights() {
+            const visibleNodes = getVisibleNodes();
+            const visibleLinks = getVisibleLinks();
+
+            const degreeMap = visibleNodes.reduce((acc, node) => {
+                acc[node.id] = 0;
+                return acc;
+            }, {});
+
+            visibleLinks.forEach(link => {
+                if (degreeMap[link.source] !== undefined) degreeMap[link.source] += 1;
+                if (degreeMap[link.target] !== undefined) degreeMap[link.target] += 1;
+            });
+
+            return visibleNodes.map(node => ({
+                id: node.id,
+                name: node.name,
+                category: node.category,
+                impact: (node.value && node.value[0]) || 0,
+                engagement: (node.value && node.value[1]) || 0,
+                capacity: (node.value && node.value[2]) || 0,
+                degree: degreeMap[node.id] || 0
+            }));
+        }
+
+        function renderInsightPanel() {
+            const metrics = calculateInsights();
+            if (!metrics.length) {
+                document.getElementById('insight-panel').innerHTML = '<em>Tidak ada data terfilter.</em>';
+                return;
+            }
+
+            const topInfluential = [...metrics].sort((a, b) => b.impact - a.impact).slice(0, 3);
+            const topConnected = [...metrics].sort((a, b) => b.degree - a.degree).slice(0, 3);
+            const potentialBottlenecks = [...metrics]
+                .filter(n => n.impact >= 8 && (n.engagement <= 6 || n.capacity <= 6))
+                .sort((a, b) => (a.engagement + a.capacity) - (b.engagement + b.capacity))
+                .slice(0, 5);
+
+            const formatNodes = arr => arr
+                .map(x => `<li>${x.name} (${x.id}) — impact: ${x.impact}, engagement: ${x.engagement}, capacity: ${x.capacity}, degree: ${x.degree}</li>`)
+                .join('');
+
+            let html = '<div class="insight-item"><h4>Most influential entities</h4><ul>' + formatNodes(topInfluential) + '</ul></div>';
+            html += '<div class="insight-item"><h4>Most connected entities (degree centrality)</h4><ul>' + formatNodes(topConnected) + '</ul></div>';
+
+            if (potentialBottlenecks.length) {
+                html += '<div class="insight-item"><h4>Potential bottlenecks</h4><ul>' + formatNodes(potentialBottlenecks) + '</ul></div>';
+            } else {
+                html += '<div class="insight-item"><h4>Potential bottlenecks</h4><p>Tidak ditemukan entitas dengan impact tinggi & engagement/capacity rendah.</p></div>';
+            }
+
+            html += '<div class="insight-item"><h4>Quick recommendations</h4><ul>' +
+                '<li>Prioritaskan perbaikan engagement/capacity untuk entitas bottleneck.</li>' +
+                '<li>Monitor entitas degree tinggi untuk risiko ketergantungan.</li>' +
+                '<li>Gunakan mode core jika ingin fokus eksekutif pada 14 entitas utama.</li>' +
+                '</ul></div>';
+
+            document.getElementById('insight-panel').innerHTML = html;
+        }
+
+        function updateVisuals() { renderMainChart(); }
+
+        function toggleCard(cardElement) {
+            cardElement.classList.toggle('expanded');
+        }
+
+        // --- LOGIC ---
+        function switchTab(id, triggerBtn) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach((btn) => {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-selected', 'false');
+                btn.setAttribute('tabindex', '-1');
+            });
+            document.getElementById(id).classList.add('active');
+            const activeBtn = triggerBtn || document.querySelector(`.tab-button[data-tab="${id}"]`);
+            if (activeBtn) {
+                activeBtn.classList.add('active');
+                activeBtn.setAttribute('aria-selected', 'true');
+                activeBtn.setAttribute('tabindex', '0');
+            }
+            if(id === 'mapping') setTimeout(() => { chartMain.resize(); chartSum.resize(); }, 100);
+        }
+
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            lastFocusedElement = document.activeElement;
+            modal.classList.add('show');
+            if(id === 'modal-relation') populateRelSelects();
+            if(id === 'modal-entity') {
+                // Resize chart after modal is shown
+                setTimeout(() => {
+                    const entityChart = echarts.getInstanceByDom(document.getElementById('entity-network-chart'));
+                    if (entityChart) entityChart.resize();
+                }, 100);
+            }
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('show');
+            if(id === 'modal-entity') {
+                // Clean up chart instance
+                const entityChart = echarts.getInstanceByDom(document.getElementById('entity-network-chart'));
+                if (entityChart) entityChart.dispose();
+            }
+        }
+
+        function normalizeDiskusiRecords() {
+            diskusiRecords = diskusiRecords.map((record) => {
+                const normalized = { ...record };
+                if (!Array.isArray(normalized.entityIds)) normalized.entityIds = inferEntityIdsFromRecord(normalized);
+                return normalized;
+            });
+        }
+
+        function inferEntityIdsFromRecord(record) {
+            const text = `${record.lembaga || ''} ${record.topik || ''} ${record.hasil || ''}`.toLowerCase();
+            return nodes.filter((node) => text.includes((node.id || '').toLowerCase())).map((node) => node.id);
+        }
+
+        function saveStakeholder(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('edit-idx').value);
+            const newId = document.getElementById('in-id').value.trim();
+            const duplicateIdx = nodes.findIndex((n, i) => n.id === newId && i !== idx);
+            if (duplicateIdx > -1) return showToast("ID sudah terpakai.");
+
+            const data = {
+                id: newId,
+                name: document.getElementById('in-name').value,
+                category: document.getElementById('in-cat').value,
+                peran: document.getElementById('in-peran').value,
+                value: [parseInt(document.getElementById('in-x').value), parseInt(document.getElementById('in-y').value), parseInt(document.getElementById('in-z').value)],
+                contact: idx > -1 ? nodes[idx].contact : '',
+                office: idx > -1 ? nodes[idx].office : '',
+                notes: idx > -1 ? nodes[idx].notes : []
+            };
+            if(idx > -1) {
+                const oldId = nodes[idx].id;
+                nodes[idx] = data;
+                if (oldId !== newId) {
+                    links = links.map(l => ({ ...l, source: l.source === oldId ? newId : l.source, target: l.target === oldId ? newId : l.target }));
+                }
+            } else nodes.push(data);
+            
+            saveData();
+            closeModal('modal-stakeholder');
+            updateUI();
+        }
+
+        function editNode(idx) {
+            const n = nodes[idx];
+            document.getElementById('edit-idx').value = idx;
+            document.getElementById('in-id').value = n.id;
+            document.getElementById('in-name').value = n.name;
+            document.getElementById('in-cat').value = n.category;
+            document.getElementById('in-peran').value = n.peran || '';
+            
+            document.getElementById('in-x').value = n.value[0] || 5;
+            document.getElementById('lbl-x').innerText = n.value[0] || 5;
+            document.getElementById('in-y').value = n.value[1] || 5;
+            document.getElementById('lbl-y').innerText = n.value[1] || 5;
+            document.getElementById('in-z').value = n.value[2] || 7;
+            document.getElementById('lbl-z').innerText = n.value[2] || 7;
+            
+            document.getElementById('modal-title').innerText = "Revisi Profil Entitas";
+            openModal('modal-stakeholder');
+        }
+
+        function prepareNewStakeholder() {
+            document.getElementById('edit-idx').value = -1;
+            document.getElementById('in-id').value = '';
+            document.getElementById('in-name').value = '';
+            document.getElementById('in-cat').value = 'Pemerintah';
+            document.getElementById('in-peran').value = '';
+            
+            document.getElementById('in-x').value = 5;
+            document.getElementById('lbl-x').innerText = '5';
+            document.getElementById('in-y').value = 5;
+            document.getElementById('lbl-y').innerText = '5';
+            document.getElementById('in-z').value = 7;
+            document.getElementById('lbl-z').innerText = '7';
+            
+            document.getElementById('modal-title').innerText = "Entitas Baru";
+            openModal('modal-stakeholder');
+        }
+
+        function deleteNode(idx) {
+            const node = nodes[idx];
+            openModal('modal-confirm');
+            document.getElementById('confirm-title').innerText = "Hapus Entitas";
+            document.getElementById('confirm-msg').innerText = `Menghapus entitas ${node.id} akan memutuskan semua relasi jaringan yang terikat. Lanjutkan?`;
+            document.getElementById('confirm-yes').onclick = () => {
+                const id = nodes[idx].id;
+                nodes.splice(idx, 1);
+                links = links.filter(l => l.source !== id && l.target !== id);
+                saveData();
+                closeModal('modal-confirm');
+                updateUI();
+            };
+        }
+
+        function saveRelation(e) {
+            e.preventDefault();
+            const src = document.getElementById('rel-src').value;
+            const tgt = document.getElementById('rel-tgt').value;
+            if(src === tgt) return showToast("Sumber & target tidak boleh ekuivalen.");
+            
+            const isDuplicate = links.some(l => (l.source === src && l.target === tgt) || (l.source === tgt && l.target === src));
+            if (isDuplicate) return showToast("Relasi interkoneksi sudah direkam.");
+
+            links.push({ source: src, target: tgt, type: document.getElementById('rel-desc').value, lineType: document.getElementById('rel-type').value, value: 3 });
+            saveData();
+            closeModal('modal-relation');
+            updateUI();
+        }
+
+        function openAddRelationFromEntity(entityId) {
+            closeModal('modal-entity');
+            openModal('modal-relation');
+            // Select the entity ID automatically in the source field
+            document.getElementById('rel-src').value = entityId;
+        }
+
+        function removeRelation(linkIdx, focusEntityId = '') {
+            links.splice(linkIdx, 1);
+            saveData();
+            updateUI();
+            if (focusEntityId) openEntityInsight(focusEntityId);
+        }
+
+        // --- TABLES ---
+        function renderTable() {
+            const query = document.getElementById('search-db').value.toLowerCase();
+            const filtered = nodes.filter(n => n.name.toLowerCase().includes(query) || n.id.toLowerCase().includes(query));
+            document.getElementById('db-count').innerText = `Total entitas direpresentasikan: ${filtered.length} dari ${nodes.length}`;
+            
+            if (!filtered.length) {
+                document.getElementById('table-body').innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-light); padding:24px;">Tidak ada kecocokan data.</td></tr>`;
+                return;
+            }
+            document.getElementById('table-body').innerHTML = filtered.map(n => `
+                <tr>
+                    <td style="font-weight:700;">${n.id}</td>
+                    <td>${n.name}</td>
+                    <td><div style="display:flex; align-items:center;"><span class="cat-indicator" style="background:${catColors[n.category]}"></span>${n.category}</div></td>
+                    <td>${n.peran || '-'}</td>
+                    <td>${n.value[2]}</td>
+                    <td>
+                        <button class="btn btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="editNode(${nodes.indexOf(n)})">Edit</button>
+                        <button class="btn btn-ghost" style="padding:4px 8px; font-size:11px; color:var(--danger); border-color:transparent;" onclick="deleteNode(${nodes.indexOf(n)})">Hapus</button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        function renderNotulensi() {
+            const query = document.getElementById('search-not').value.toLowerCase();
+            const filtered = nodes.filter(n => n.name.toLowerCase().includes(query) || (n.contact || '').toLowerCase().includes(query));
+            
+            if (!filtered.length) {
+                document.getElementById('notulensi-body').innerHTML = `<tr><td colspan="3" style="text-align:center; padding:24px; color:var(--text-light);">Tidak ada kecocokan.</td></tr>`;
+                return;
+            }
+            document.getElementById('notulensi-body').innerHTML = filtered.map(n => `
+                <tr>
+                    <td style="font-weight:700;">${n.name}</td>
+                    <td>
+                        <div style="margin-bottom:4px;">${n.contact || '<span style="color:#A6A6A6;font-style:italic;">N/A</span>'}</div>
+                        <div style="font-size:11px; color:var(--text-light);">${n.office || '-'}</div>
+                    </td>
+                    <td><button class="btn btn-ghost" style="padding:4px 10px; font-size:11px;" onclick="openQuickNotulensi('${n.id}')">Pembaruan Berkas</button></td>
+                </tr>`).join('');
+        }
+
+        function renderDiskusi() {
+            if (!diskusiRecords.length) {
+                document.getElementById('diskusi-body').innerHTML = `<tr><td colspan="4" style="text-align:center; padding:24px; color:var(--text-light);">Data historis kosong.</td></tr>`;
+                return;
+            }
+            document.getElementById('diskusi-body').innerHTML = diskusiRecords.map((d, idx) => `
+                <tr>
+                    <td style="white-space:nowrap; font-size:12px;">${d.tanggal}</td>
+                    <td>
+                        <div style="font-weight:700; margin-bottom:4px;">${d.topik}</div>
+                        <div style="font-size:11px; color:var(--text-light);">Institusi: ${d.lembaga}</div>
+                    </td>
+                    <td style="font-size:12px; line-height:1.5;">${d.hasil}</td>
+                    <td>
+                        <button class="btn btn-ghost" style="padding:4px 8px; font-size:11px; width:100%; margin-bottom:4px;" onclick="openDiskusiModal(${idx})">Ubah</button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        function openDiskusiModal(idx = -1) {
+            const rec = idx > -1 ? diskusiRecords[idx] : null;
+            document.getElementById('diskusi-edit-idx').value = idx;
+            document.getElementById('diskusi-tanggal').value = rec ? rec.tanggal : '';
+            document.getElementById('diskusi-tempat').value = rec ? rec.tempat : '';
+            document.getElementById('diskusi-topik').value = rec ? rec.topik : '';
+            document.getElementById('diskusi-entity-ids').value = rec ? (rec.entityIds || []).join(', ') : '';
+            document.getElementById('diskusi-hasil').value = rec ? rec.hasil : '';
+            document.getElementById('modal-diskusi-title').innerText = idx > -1 ? "Revisi Log" : "Penambahan Log Eksekutif";
+            openModal('modal-diskusi');
+        }
+
+        function saveDiskusiRecord(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('diskusi-edit-idx').value);
+            const entityIdsRaw = document.getElementById('diskusi-entity-ids').value;
+            const validEntityIds = entityIdsRaw.split(',').map(v => v.trim()).filter(Boolean).filter(id => nodes.some(n => n.id === id));
+
+            const payload = {
+                tanggal: document.getElementById('diskusi-tanggal').value.trim(),
+                tempat: document.getElementById('diskusi-tempat').value.trim(),
+                lembaga: "Lihat entitas", // Simplified
+                entityIds: [...new Set(validEntityIds)],
+                topik: document.getElementById('diskusi-topik').value.trim(),
+                hasil: document.getElementById('diskusi-hasil').value.trim()
+            };
+
+            if (idx > -1) diskusiRecords[idx] = { ...diskusiRecords[idx], ...payload };
+            else diskusiRecords.unshift(payload);
+
+            saveData();
+            closeModal('modal-diskusi');
+            updateUI();
+        }
+
+        function openEntityInsight(entityId) {
+            const entity = nodes.find((n) => n.id === entityId);
+            if (!entity) return;
+            const relatedLinks = links.map((l, idx) => ({ ...l, _idx: idx })).filter(l => l.source === entityId || l.target === entityId);
+            const relations = relatedLinks.map(l => {
+                const counterpart = l.source === entityId ? l.target : l.source;
+                return `<div style="border-bottom:1px solid var(--border); padding:8px 0; font-size:12px;">
+                    <strong style="color:var(--primary);">${counterpart}</strong> <span style="color:var(--text-light);">(${l.lineType === 'solid' ? 'Formal' : 'Informal'})</span>
+                    <div style="margin-top:2px; display:flex; justify-content:space-between;">
+                        <span>${l.type || 'Interaksi struktural'}</span>
+                        <span style="color:var(--danger); cursor:pointer; font-size:10px;" onclick="removeRelation(${l._idx}, '${entity.id}')">Hapus</span>
+                    </div>
+                </div>`;
+            }).join('');
+
+            document.getElementById('modal-entity-title').innerText = `Profil Institusional: ${entity.id}`;
+            document.getElementById('entity-insight-body').innerHTML = `
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px;">
+                    <div>
+                        <div style="margin-bottom: 20px;">
+                            <h3 style="margin-bottom:8px; border-bottom:1px solid var(--mck-dark-blue); padding-bottom:4px; display:inline-block;">Informasi Utama</h3>
+                            <div style="margin-top:8px; font-size:13px;">
+                                <div style="margin-bottom:4px;"><span style="color:var(--text-light);display:inline-block;width:80px;">Kategori:</span> <span class="cat-indicator" style="background:${catColors[entity.category]}"></span><b>${entity.category}</b></div>
+                                <div style="margin-bottom:4px;"><span style="color:var(--text-light);display:inline-block;width:80px;">Peran:</span> ${entity.peran || '-'}</div>
+                                <div style="margin-bottom:4px;"><span style="color:var(--text-light);display:inline-block;width:80px;">Impact:</span> ${entity.value[2]}</div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 style="margin-bottom:8px; border-bottom:1px solid var(--mck-dark-blue); padding-bottom:4px; display:inline-block;">Kontak Operasional</h3>
+                            <div style="margin-top:8px; font-size:13px;">
+                                <div style="margin-bottom:4px;"><b>PIC:</b> ${entity.contact || '-'}</div>
+                                <div style="margin-bottom:4px;"><b>Lokasi:</b> ${entity.office || '-'}</div>
+                            </div>
+                        </div>
+                        <button class="btn btn-ghost" style="margin-top:15px; width:100%;" onclick="closeModal('modal-entity'); editNode(${nodes.indexOf(entity)});">Ubah Profil Eksekutif</button>
+                    </div>
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--mck-dark-blue); padding-bottom:4px; margin-bottom:8px;">
+                            <h3 style="margin:0;">Interkoneksi Jaringan (${relatedLinks.length})</h3>
+                            <button class="btn btn-ghost" style="padding:2px 8px; font-size:11px;" onclick="openAddRelationFromEntity('${entity.id}')">+ Tambah Relasi</button>
+                        </div>
+                        <div id="entity-network-chart" style="width: 100%; height: 200px; margin-bottom: 15px;"></div>
+                        <div style="max-height: 200px; overflow-y: auto; padding-right:10px;">
+                            ${relations || '<div style="font-size:12px; color:var(--text-light); margin-top:10px;">Entitas terisolasi (tidak ada relasi).</div>'}
+                        </div>
+                    </div>
+                </div>`;
+            openModal('modal-entity');
+            renderEntityNetworkChart(entityId);
+        }
+
+        function renderEntityNetworkChart(entityId) {
+            const entity = nodes.find((n) => n.id === entityId);
+            if (!entity) return;
+
+            // Get all connected nodes and links
+            const connectedNodeIds = new Set();
+            const egoLinks = [];
+
+            links.forEach(link => {
+                if (link.source === entityId || link.target === entityId) {
+                    connectedNodeIds.add(link.source);
+                    connectedNodeIds.add(link.target);
+                    egoLinks.push(link);
+                }
+            });
+
+            // Create data for the ego network
+            const egoNodes = Array.from(connectedNodeIds).map(nodeId => {
+                const node = nodes.find(n => n.id === nodeId);
+                return {
+                    id: node.id,
+                    name: node.name,
+                    symbolSize: nodeId === entityId ? 40 : (node.value[2] * 3) + 15, // Central node larger
+                    category: node.category,
+                    itemStyle: { 
+                        color: catColors[node.category],
+                        borderColor: nodeId === entityId ? '#FF6B35' : '#FFFFFF', // Highlight central node
+                        borderWidth: nodeId === entityId ? 3 : 1.5,
+                        opacity: 0.3 + (node.value[1] / 10 * 0.7)
+                    }
+                };
+            });
+
+            // Process links for the ego network
+            const egoLinksProcessed = egoLinks.map(l => {
+                const width = 1 + (l.value - 1) * 0.5;
+                const opacity = 0.3 + (l.value / 5) * 0.7;
+                const linkObj = {
+                    source: l.source,
+                    target: l.target,
+                    lineStyle: { 
+                        type: l.lineType || 'solid', 
+                        width: width, 
+                        opacity: opacity 
+                    }
+                };
+                if (l.direction === 'Directed') {
+                    linkObj.symbol = ['none', 'arrow'];
+                    linkObj.symbolSize = [0, 8];
+                }
+                return linkObj;
+            });
+
+            // Initialize or get the chart instance
+            let entityChart = echarts.getInstanceByDom(document.getElementById('entity-network-chart'));
+            if (!entityChart) {
+                entityChart = echarts.init(document.getElementById('entity-network-chart'));
+            }
+
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: { show: false },
+                series: [{
+                    type: 'graph',
+                    layout: 'force',
+                    data: egoNodes,
+                    links: egoLinksProcessed,
+                    categories: Object.keys(catColors).map(c => ({ name: c })),
+                    roam: false, // Disable zoom/pan for modal
+                    draggable: false, // Disable dragging in modal
+                    focusNodeAdjacency: false,
+                    emphasis: { focus: 'adjacency', lineStyle: { width: 4, opacity: 1 } },
+                    force: { 
+                        repulsion: 150, 
+                        edgeLength: 80, 
+                        gravity: 0.2,
+                        layoutAnimation: false // Disable animation for instant rendering
+                    },
+                    label: { 
+                        show: true, 
+                        position: 'right', 
+                        fontSize: 9, 
+                        fontWeight: 'bold',
+                        color: '#333', 
+                        fontFamily: 'Helvetica',
+                        formatter: function(params) {
+                            return params.data.id; // Show ID instead of full name for space
+                        }
+                    }
+                }]
+            };
+
+            entityChart.setOption(option, true); // Not merge to avoid conflicts
+        }
+
+        function openQuickNotulensi(id) {
+            const node = nodes.find(n => n.id === id);
+            if (!node) return;
+            document.getElementById('quick-note-id').value = node.id;
+            document.getElementById('quick-note-name').value = node.name;
+            document.getElementById('quick-note-contact').value = node.contact || '';
+            document.getElementById('quick-note-office').value = node.office || '';
+            document.getElementById('quick-note-links').value = (node.notes || []).join('\n');
+            openModal('modal-notulensi');
+        }
+
+        function saveQuickNotulensi(e) {
+            e.preventDefault();
+            const id = document.getElementById('quick-note-id').value;
+            const node = nodes.find(n => n.id === id);
+            node.contact = document.getElementById('quick-note-contact').value.trim();
+            node.office = document.getElementById('quick-note-office').value.trim();
+            node.notes = document.getElementById('quick-note-links').value.split('\n').map(v => v.trim()).filter(Boolean);
+            saveData();
+            closeModal('modal-notulensi');
+            updateUI();
+        }
+
+        // --- UTILS ---
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div'); 
+            toast.className = 'toast';
+            toast.innerText = msg; 
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        function populateRelSelects() {
+            const html = nodes.map(n => `<option value="${n.id}">${n.name}</option>`).join('');
+            document.getElementById('rel-src').innerHTML = document.getElementById('rel-tgt').innerHTML = html;
+        }
+
+        // Accessibility Esc & Tab
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.show').forEach((modal) => closeModal(modal.id));
+        });
+
+        function exportData() {
+            // EXCEL ID FORMAT: ";" separator, "," untuk desimal
+            let csv = "\ufeffKode Entitas;Nama Lembaga;Kategori;Peran Spesifik;Kapasitas Eksekusi;Keterlibatan;Impact;PIC;Basis Operasional\n";
+            nodes.forEach(n => {
+                const x = n.value[0].toString().replace('.', ',');
+                const y = n.value[1].toString().replace('.', ',');
+                const z = n.value[2].toString().replace('.', ',');
+                csv += `"${n.id}";"${n.name}";"${n.category}";"${n.peran || ''}";${x};${y};${z};"${n.contact || ''}";"${n.office || ''}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a'); 
+            link.href = URL.createObjectURL(blob);
+            link.download = `Pemetaan_Ekosistem_Hilirisasi_${new Date().toISOString().split('T')[0]}.csv`; 
+            link.click();
+            showToast("Dataset diekstraksi ke format CSV.");
+        }
+
+        function exportLinksData() {
+            // EXCEL ID FORMAT: ";" separator
+            let csv = "\ufeffEntitas Penginisiasi (A);Entitas Penerima (B);Konteks Hubungan Kerja;Sifat Relasi;Bobot Interaksi\n";
+
+            // Gabungkan semua relasi default + relasi aktif saat ini
+            const allLinks = [...initialLinks, ...links];
+            const seen = new Set();
+            const deduped = [];
+
+            allLinks.forEach(l => {
+                const sourceName = (typeof l.source === 'object' ? l.source.id : l.source) || '';
+                const targetName = (typeof l.target === 'object' ? l.target.id : l.target) || '';
+                const key = `${sourceName}::${targetName}::${l.type || ''}::${l.lineType || ''}::${l.value || ''}`;
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    deduped.push({ ...l, source: sourceName, target: targetName });
+                }
+            });
+
+            deduped.forEach(l => {
+                const sifat = l.lineType === 'solid' ? 'Formal / Komando' : 'Informal / Koordinasi';
+                csv += `"${l.source}";"${l.target}";"${l.type || ''}";"${sifat}";${l.value || 0}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a'); 
+            link.href = URL.createObjectURL(blob);
+            link.download = `Relasi_Ekosistem_Hilirisasi_${new Date().toISOString().split('T')[0]}.csv`; 
+            link.click();
+            showToast("Semua relasi diekstraksi ke format CSV.");
+        }
+    </script>
+</body>
+</html>
